@@ -1,0 +1,19 @@
+# Build .NET
+**/bin/
+**/obj/
+**/.vs/
+**/out/
+**/publish/
+
+# IDE / OS
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+
+# Local config files
+*.user
+*.suo
+
+# NOTE: appsettings.Development.json se INCLUYE en git
+# (necesario para que el proyecto funcione sin cambios al clonar)
