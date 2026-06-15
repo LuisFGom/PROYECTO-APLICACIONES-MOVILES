@@ -6,6 +6,7 @@ import { GlobalModal } from '../components/GlobalModal.js'
 import Swal from 'sweetalert2'
 import { uploadToCloudinary } from '../services/cloudinaryService.js'
 import { padTableBodyHtml } from '../utils/tableUi.js'
+import { FormChangeDetection } from '../utils/formChangeDetection.js'
 
 const ITEMS_PER_PAGE = 10
 
@@ -402,7 +403,8 @@ export class Usuarios {
       const form = document.getElementById('usuarioForm')
       const btnCancel = document.querySelector('.btn-cancel-usuario-modal')
       
-      // ============ VALIDACIÓN EN TIEMPO REAL ============
+      // Guardar estado inicial del formulario para detección de cambios
+      const initialFormState = FormChangeDetection.getInitialFormState(form)
       const soloLetrasRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/
       
       const filtroSoloLetras = (elementId) => {
@@ -467,11 +469,25 @@ export class Usuarios {
       }
       
       if (btnCancel) {
-        btnCancel.addEventListener('click', () => {
-          console.log('[USUARIOS] Click en Cancelar')
-          modal.close()
+        btnCancel.addEventListener('click', async (e) => {
+          e.preventDefault()
+          const hasChanged = FormChangeDetection.hasFormChanged(form, initialFormState)
+          if (hasChanged) {
+            const confirmed = await FormChangeDetection.showConfirmationModal()
+            if (confirmed) {
+              modal.close()
+            }
+          } else {
+            modal.close()
+          }
         })
       }
+      
+      // Configurar detección de cambios con setupFormChangeDetection
+      // Esto automáticamente configura el botón X y de cancelar
+      FormChangeDetection.setupFormChangeDetection(form, () => {
+        modal.close()
+      })
 
       // Manejo de imagen
       const imgUrlInput = document.getElementById('imagenUrl')
@@ -948,35 +964,38 @@ export class Usuarios {
       const form = document.getElementById('usuarioForm')
       const btnCancel = document.querySelector('.btn-cancel-usuario-modal')
       
-      if (form) {
-        // ============ VALIDACIÓN EN TIEMPO REAL ============
-        const soloLetrasRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/
-        
-        const filtroSoloLetras = (elementId) => {
-          const input = document.getElementById(elementId)
-          if (input) {
-            input.addEventListener('input', (e) => {
-              let valor = e.target.value
-              // Solo letras (incluyendo acentos) y sin espacios
-              valor = valor.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '')
-              e.target.value = valor
-            })
-          }
-        }
-        
-        // Aplicar filtro a campos de solo letras
-        filtroSoloLetras('usuarioNombre')
-        filtroSoloLetras('usuarioApellido')
-        
-        // Validar que URL de imagen no tenga espacios
-        const imagenUrlInput = document.getElementById('imagenUrl')
-        if (imagenUrlInput) {
-          imagenUrlInput.addEventListener('input', (e) => {
-            // Remover espacios de la URL
-            e.target.value = e.target.value.replace(/\s+/g, '')
+      // Guardar estado inicial del formulario para detección de cambios
+      const initialFormState = FormChangeDetection.getInitialFormState(form)
+      
+      // ============ VALIDACIÓN EN TIEMPO REAL ============
+      const soloLetrasRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$/
+      
+      const filtroSoloLetras = (elementId) => {
+        const input = document.getElementById(elementId)
+        if (input) {
+          input.addEventListener('input', (e) => {
+            let valor = e.target.value
+            // Solo letras (incluyendo acentos) y sin espacios
+            valor = valor.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '')
+            e.target.value = valor
           })
         }
-        
+      }
+      
+      // Aplicar filtro a campos de solo letras
+      filtroSoloLetras('usuarioNombre')
+      filtroSoloLetras('usuarioApellido')
+      
+      // Validar que URL de imagen no tenga espacios
+      const imagenUrlInput = document.getElementById('imagenUrl')
+      if (imagenUrlInput) {
+        imagenUrlInput.addEventListener('input', (e) => {
+          // Remover espacios de la URL
+          e.target.value = e.target.value.replace(/\s+/g, '')
+        })
+      }
+      
+      if (form) {
         form.addEventListener('submit', (e) => {
           console.log('[USUARIOS] Submit del formulario de edición')
           this.saveUsuario(e)
@@ -984,11 +1003,25 @@ export class Usuarios {
       }
       
       if (btnCancel) {
-        btnCancel.addEventListener('click', () => {
-          console.log('[USUARIOS] Click en Cancelar')
-          modal.close()
+        btnCancel.addEventListener('click', async (e) => {
+          e.preventDefault()
+          const hasChanged = FormChangeDetection.hasFormChanged(form, initialFormState)
+          if (hasChanged) {
+            const confirmed = await FormChangeDetection.showConfirmationModal()
+            if (confirmed) {
+              modal.close()
+            }
+          } else {
+            modal.close()
+          }
         })
       }
+      
+      // Configurar detección de cambios con setupFormChangeDetection
+      // Esto automáticamente configura el botón X y de cancelar
+      FormChangeDetection.setupFormChangeDetection(form, () => {
+        modal.close()
+      })
 
       // Manejo de imagen
       const imgUrlInput = document.getElementById('imagenUrl')
@@ -1037,6 +1070,7 @@ export class Usuarios {
       title: '¿Eliminar usuario?',
       text: 'Esta acción no se puede deshacer.',
       showCancelButton: true,
+      allowOutsideClick: false,
       confirmButtonText: 'Sí, eliminar',
       cancelButtonText: 'Cancelar',
       confirmButtonColor: '#f05454',

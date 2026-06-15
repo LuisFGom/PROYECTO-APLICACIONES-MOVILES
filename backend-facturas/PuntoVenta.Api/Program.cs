@@ -15,6 +15,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Permitir conexiones desde otros dispositivos de la red local
+builder.WebHost.UseUrls("http://0.0.0.0:56398");
+
 // 1. Agregar Servicios de Infraestructura (DB, Identity, Repositorios)
 builder.Services.AddInfrastructureServices(builder.Configuration);
 

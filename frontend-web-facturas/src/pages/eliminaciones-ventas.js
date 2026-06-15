@@ -127,11 +127,12 @@ export class EliminacionesVentas {
       if (closeBtnFooter) {
         closeBtnFooter.addEventListener('click', () => this.closeDetailsModal())
       }
-      if (modal) {
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) this.closeDetailsModal()
-        })
-      }
+      // NO permitir cerrar el modal al hacer clic fuera (en el fondo)
+      // if (modal) {
+      //   modal.addEventListener('click', (e) => {
+      //     if (e.target === modal) this.closeDetailsModal()
+      //   })
+      // }
 
       this.attachButtonListeners()
     }, 100)
@@ -308,7 +309,8 @@ export class EliminacionesVentas {
         text: 'Se reactivará la factura y se reducirá el stock nuevamente. ¿Deseas continuar?',
         confirmButtonText: 'Sí, reinsertar',
         cancelButtonText: 'Cancelar',
-        showCancelButton: true
+        showCancelButton: true,
+        allowOutsideClick: false
       })
 
       if (!isConfirmed) return

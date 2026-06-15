@@ -125,6 +125,15 @@ class _SaldoScreenState extends State<SaldoScreen> {
       return;
     }
 
+    // Validar que la tarjeta no esté caducada
+    final errorFecha = _validarFechaVencimiento(fecha);
+    if (errorFecha != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorFecha)),
+      );
+      return;
+    }
+
     if (cvv.length != 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El CVV debe tener 3 dígitos.')),
@@ -222,6 +231,45 @@ class _SaldoScreenState extends State<SaldoScreen> {
           );
         }
       }
+    }
+  }
+
+  /// Valida que la fecha de vencimiento (MM/YY) no esté caducada.
+  /// Retorna un mensaje de error si es inválida, o null si es válida.
+  String? _validarFechaVencimiento(String fecha) {
+    try {
+      // Parsear fecha en formato MM/YY
+      final partes = fecha.split('/');
+      if (partes.length != 2) {
+        return 'Formato de fecha inválido.';
+      }
+
+      final mes = int.parse(partes[0]);
+      final year = int.parse(partes[1]);
+
+      // Obtener fecha actual
+      final ahora = DateTime.now();
+      final mesActual = ahora.month;
+      final yearActual = ahora.year % 100; // Obtener últimos 2 dígitos del año
+
+      // Validar que el mes esté entre 1 y 12
+      if (mes < 1 || mes > 12) {
+        return 'El mes debe estar entre 01 y 12.';
+      }
+
+      // Validar que el año no sea menor al actual
+      if (year < yearActual) {
+        return 'La tarjeta ya está caducada. El año debe ser $yearActual o posterior.';
+      }
+
+      // Si el año es igual al actual, validar que el mes sea >= al mes actual
+      if (year == yearActual && mes < mesActual) {
+        return 'La tarjeta ya está caducada. Para el año $year, el mes debe ser $mesActual o posterior.';
+      }
+
+      return null; // Válida
+    } catch (e) {
+      return 'Error al validar la fecha de vencimiento.';
     }
   }
 

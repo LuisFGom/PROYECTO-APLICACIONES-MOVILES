@@ -143,11 +143,12 @@ export class Ventas {
       if (closeBtnFooter) {
         closeBtnFooter.addEventListener('click', () => this.closeDetailsModal())
       }
-      if (modal) {
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) this.closeDetailsModal()
-        })
-      }
+      // NO permitir cerrar el modal al hacer clic fuera (en el fondo)
+      // if (modal) {
+      //   modal.addEventListener('click', (e) => {
+      //     if (e.target === modal) this.closeDetailsModal()
+      //   })
+      // }
 
       // Event listeners para botones de Acciones
       this.attachButtonListeners()
@@ -511,6 +512,7 @@ export class Ventas {
         confirmButtonText: 'Guardar',
         cancelButtonText: 'Cancelar',
         showCancelButton: true,
+        allowOutsideClick: false,
         preConfirm: () => {
           const detallesActualizados = []
           const inputs = document.querySelectorAll('.edit-cantidad-input')
@@ -627,6 +629,7 @@ export class Ventas {
         confirmButtonText: 'Sí, eliminar',
         cancelButtonText: 'Cancelar',
         showCancelButton: true,
+        allowOutsideClick: false,
         confirmButtonColor: '#f05454'
       })
 

@@ -1,0 +1,211 @@
+================================================================================
+                    ESTRUCTURA FRONTEND-WEB-FACTURAS
+================================================================================
+
+📁 FRONTEND-WEB-FACTURAS (Raíz del proyecto)
+├── ARCHIVOS DE CONFIGURACIÓN
+│   ├── .env.example ..................... Archivo de ejemplo de variables de entorno
+│   ├── .env.local ....................... Variables de entorno para desarrollo local
+│   ├── .env.production .................. Variables de entorno para producción
+│   ├── .eslintrc.cjs .................... Configuración de ESLint (linter de código)
+│   ├── .gitignore ....................... Archivos ignorados por Git
+│   ├── jsconfig.json .................... Configuración de JavaScript/rutas
+│   ├── vite.config.js ................... Configuración de Vite (herramienta de build)
+│   ├── package.json ..................... Dependencias y scripts del proyecto
+│   ├── package-lock.json ................ Versiones exactas de dependencias
+│   └── railway.toml ..................... Configuración para deploy en Railway
+│
+├── ARCHIVOS HTML PRINCIPALES
+│   ├── index.html ....................... HTML principal (punto de entrada)
+│   └── login.html ....................... HTML para la página de login
+│
+├── DOCUMENTACIÓN DEL PROYECTO
+│   ├── README.md ........................ Documentación principal del proyecto
+│   ├── ANALISIS_PROYECTO.md ............ Análisis de la estructura del proyecto
+│   ├── API_ENDPOINTS.md ................ Documentación de los endpoints de la API
+│   ├── CONEXION_BACKEND_NGROK.md ....... Guía para conectar con backend usando ngrok
+│   ├── DIAGRAMAS_FLUJOS.md ............. Diagramas de flujos de la aplicación
+│   ├── FUNCIONALIDAD_VENTAS.md ......... Documentación de funcionalidad de ventas
+│   ├── INICIO_RAPIDO.md ................ Guía de inicio rápido
+│   ├── INSTRUCCIONES_EJECUCION.md ...... Instrucciones para ejecutar el proyecto
+│   ├── MAPA_PROYECTO.md ................ Mapa de la estructura del proyecto
+│   ├── MEJORAS_ERRORES.md .............. Registro de mejoras y errores
+│   ├── PAGINACION_API.md ............... Documentación de paginación en API
+│   ├── PREGUNTAS_FRECUENTES.md ......... FAQ del proyecto
+│   ├── PROYECTO_COMPLETO.md ............ Descripción completa del proyecto
+│   ├── RAILWAY_BACKEND_LOCAL.md ........ Guía para Railway con backend local
+│   └── RESUMEN.md ....................... Resumen ejecutivo del proyecto
+│
+├── SCRIPTS DE INSTALACIÓN
+│   └── instalar.ps1 ..................... Script PowerShell para instalar dependencias
+│
+├── .git/ ................................ Repositorio Git (historial de cambios)
+├── node_modules/ ........................ Dependencias instaladas (no modificar)
+│
+│
+📁 public/ ................................ CARPETA DE ACTIVOS ESTÁTICOS
+├── favicon.svg .......................... Icono del navegador
+└── vite.svg ............................. Logo de Vite
+    [Contiene archivos estáticos que se copian tal cual al build]
+│
+│
+📁 src/ .................................... CARPETA DE CÓDIGO FUENTE PRINCIPAL
+│
+├── 📄 ARCHIVOS RAÍZ DE SRC
+│   ├── main.js .......................... Punto de entrada de la aplicación
+│   ├── login.js ......................... Lógica de la página de login
+│   ├── router.js ........................ Configuración del enrutador (rutas)
+│   └── store.js ......................... Estado global con Pinia (state management)
+│
+├── 📁 assets/ ............................ RECURSOS Y ESTILOS
+│   └── 📁 styles/ ....................... Estilos CSS globales
+│       ├── main.css ..................... Estilos globales principales
+│       └── login.css .................... Estilos específicos del login
+│       [Contiene hojas de estilo para toda la aplicación]
+│
+├── 📁 components/ ........................ COMPONENTES REUTILIZABLES
+│   ├── GlobalModal.js ................... Componente modal global para diálogos
+│   └── PaginationAdvanced.js ............ Componente de paginación avanzada
+│       [Componentes que se reutilizan en múltiples páginas]
+│
+├── 📁 config/ ............................ ARCHIVOS DE CONFIGURACIÓN
+│   └── api.js ........................... Configuración base de la API (URLs, etc)
+│       [Contiene configuraciones centralizadas de la aplicación]
+│
+├── 📁 pages/ ............................. PÁGINAS DE LA APLICACIÓN
+│   ├── auditoria.js ..................... Página de auditoría del sistema
+│   ├── clientes.js ...................... Página de gestión de clientes
+│   ├── dashboard.js ..................... Página principal/dashboard
+│   ├── eliminaciones-clientes.js ........ Página de clientes eliminados
+│   ├── eliminaciones-productos.js ....... Página de productos eliminados
+│   ├── eliminaciones-usuarios.js ........ Página de usuarios eliminados
+│   ├── eliminaciones-ventas.js .......... Página de ventas eliminadas
+│   ├── error-logs.js .................... Página de logs de errores
+│   ├── logs.js .......................... Página de logs del sistema
+│   ├── nuevaventa.js .................... Página para crear nueva venta
+│   ├── perfil.js ........................ Página de perfil del usuario
+│   ├── productos.js ..................... Página de gestión de productos
+│   ├── usuarios.js ...................... Página de gestión de usuarios
+│   └── ventas.js ........................ Página de gestión de ventas
+│       [Cada archivo representa una página diferente de la aplicación]
+│
+├── 📁 services/ .......................... SERVICIOS (LÓGICA DE NEGOCIO)
+│   ├── auditoriaService.js .............. Servicio para auditoría
+│   ├── authService.js ................... Servicio de autenticación
+│   ├── clienteService.js ................ Servicio para gestión de clientes
+│   ├── cloudinaryService.js ............. Servicio para subir imágenes a Cloudinary
+│   ├── eliminacionProductoService.js .... Servicio para manejar eliminaciones de productos
+│   ├── eliminacionUsuarioService.js ..... Servicio para manejar eliminaciones de usuarios
+│   ├── errorLogService.js ............... Servicio para logs de errores
+│   ├── http-client.js ................... Cliente HTTP base (usado por todos los servicios)
+│   ├── logsService.js ................... Servicio para logs del sistema
+│   ├── productoService.js ............... Servicio para gestión de productos
+│   ├── resumenFacturaService.js ......... Servicio para resumen de facturas
+│   ├── rolService.js .................... Servicio para gestión de roles
+│   ├── usuarioService.js ................ Servicio para gestión de usuarios
+│   └── ventaService.js .................. Servicio para gestión de ventas
+│       [Contienen la lógica de negocio y llamadas a la API backend]
+│
+└── 📁 utils/ ............................. UTILIDADES Y FUNCIONES AUXILIARES
+    ├── apiResponse.js ................... Manejo de respuestas de la API
+    ├── axios.js ......................... Configuración de axios (HTTP client)
+    ├── cedulaValidator.js ............... Validación de cédulas
+    ├── errorHandler.js .................. Manejo centralizado de errores
+    ├── helpers.js ....................... Funciones auxiliares varias
+    └── tableUi.js ....................... Utilidades para tablas en UI
+        [Funciones reutilizables que se usan en toda la aplicación]
+
+
+================================================================================
+DESCRIPCIÓN GENERAL DE LAS CARPETAS
+================================================================================
+
+ROOT (Raíz):
+- Configuración del proyecto (Vite, ESLint, Git)
+- Variables de entorno (.env)
+- Documentación del proyecto
+- Ficheros HTML principales
+- Dependencies (package.json)
+
+public/:
+- Archivos estáticos que se sirven directamente
+- Favicon e imágenes que no cambian
+- Copiados sin modificación al build final
+
+src/MAIN.JS:
+- Punto de entrada de la aplicación Vue
+- Inicializa la app y monta componentes
+
+src/router.js:
+- Define todas las rutas de la aplicación
+- Mapea URLs a componentes/páginas
+
+src/store.js:
+- Estado global compartido entre componentes
+- Usa Pinia para state management
+
+src/pages/:
+- Componentes/vistas principales de cada funcionalidad
+- Dashboard, ventas, productos, clientes, usuarios, etc
+- Cada archivo es una página completa
+
+src/components/:
+- Componentes pequeños reutilizables
+- Modal global, paginación, etc
+
+src/services/:
+- Contiene la lógica de negocio
+- Comunicación con la API backend
+- Transformación de datos
+
+src/utils/:
+- Funciones auxiliares genéricas
+- Validadores, manejadores de errores
+- Utilities compartidas
+
+src/config/:
+- Configuraciones globales
+- URLs de API, constantes, etc
+
+src/assets/styles/:
+- CSS global y estilos compartidos
+- Estilos del login y principal
+
+
+================================================================================
+FLUJO DE LA APLICACIÓN
+================================================================================
+
+1. main.js ............................ Inicia la aplicación
+2. router.js .......................... Define las rutas disponibles
+3. pages/*.js ......................... Se cargan según la ruta
+4. components/*.js .................... Se usan dentro de las páginas
+5. services/*.js ...................... Hacen llamadas a la API backend
+6. utils/*.js ......................... Funciones de apoyo
+
+
+================================================================================
+DEPENDENCIAS PRINCIPALES (en package.json)
+================================================================================
+
+- Vue 3 ..................... Framework principal (Frontend)
+- Vite ....................... Herramienta de build rápida
+- Pinia ....................... State management
+- Vue Router .................. Enrutador de la aplicación
+- Axios ....................... Cliente HTTP
+- ESLint ...................... Linter de código
+- Cloudinary .................. Servicio de imágenes
+
+
+================================================================================
+NOTAS IMPORTANTES
+================================================================================
+
+✓ node_modules/ - No modificar, se genera con npm install
+✓ .git/ - Repositorio Git, no modificar
+✓ Todos los servicios utilizan http-client.js para comunicarse con el backend
+✓ El estado global se gestiona a través de store.js (Pinia)
+✓ Las páginas son vistas completas que se muestran según la ruta
+✓ Los componentes son bloques reutilizables dentro de las páginas
+
+================================================================================

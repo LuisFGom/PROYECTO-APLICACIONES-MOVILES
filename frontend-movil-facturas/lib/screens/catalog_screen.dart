@@ -189,54 +189,57 @@ class _CatalogScreenState extends State<CatalogScreen> {
         limit: _pageSize,
         search: search ?? _searchTerm,
       );
-        final productos = (data['data'] as List<dynamic>?)
-            ?? (data['productos'] as List<dynamic>?)
-            ?? [];
-        
-        // En la primera carga (página 1, sin búsqueda), guardar los productos iniciales completos
-        if (_currentPage == 1 && _searchTerm.isEmpty && _productosIniciales.isEmpty) {
-          _productosIniciales = productos
+      final productos = (data['data'] as List<dynamic>?)
+          ?? (data['productos'] as List<dynamic>?)
+          ?? [];
+      
+      // Obtener el total correcto del API (incluye productos con stock 0)
+      final totalDelApi = (data['total'] as int?) ?? productos.length;
+      
+      // En la primera carga (página 1, sin búsqueda), guardar los productos iniciales
+      if (_currentPage == 1 && _searchTerm.isEmpty && _productosIniciales.isEmpty) {
+        _productosIniciales = productos
             .where((e) => (e['stock'] ?? 0) > 0)
             .map((e) => Product.fromJson(e))
             .toList();
+      }
+      
+      // Si estamos en página 1 sin búsqueda y ya tenemos guardados los iniciales,
+      // mostrar los iniciales pero actualizar su stock con los datos del API
+      if (_currentPage == 1 && _searchTerm.isEmpty && _productosIniciales.isNotEmpty) {
+        // Crear un mapa de ID -> stock actualizado del API
+        final stockActualizado = <int, int>{};
+        for (var producto in productos) {
+          final id = (producto['id'] as int?) ?? 0;
+          final stock = (producto['stock'] as int?) ?? 0;
+          stockActualizado[id] = stock;
         }
         
-        // Si estamos en página 1 sin búsqueda y ya tenemos guardados los iniciales,
-        // mostrar los iniciales pero actualizar su stock con los datos del API
-        if (_currentPage == 1 && _searchTerm.isEmpty && _productosIniciales.isNotEmpty) {
-          // Crear un mapa de ID -> stock actualizado del API
-          final stockActualizado = <int, int>{};
-          for (var producto in productos) {
-            final id = (producto['id'] as int?) ?? 0;
-            final stock = (producto['stock'] as int?) ?? 0;
-            stockActualizado[id] = stock;
+        // Actualizar stock de los productos guardados
+        for (var producto in _productosIniciales) {
+          if (stockActualizado.containsKey(producto.id)) {
+            producto.stock = stockActualizado[producto.id]!;
           }
-          
-          // Actualizar stock de los productos guardados
-          for (var producto in _productosIniciales) {
-            if (stockActualizado.containsKey(producto.id)) {
-              producto.stock = stockActualizado[producto.id]!;
-            }
-          }
-          
-          setState(() {
-            _currentPageProducts = _productosIniciales;
-            _totalProducts = (data['total'] as int?) ?? 0;
-            _isLoading = false;
-          });
-        } else {
-          // Para otras páginas o búsquedas, filtrar normalmente
-          final products = productos
+        }
+        
+        setState(() {
+          _currentPageProducts = _productosIniciales;
+          _totalProducts = totalDelApi;
+          _isLoading = false;
+        });
+      } else {
+        // Para otras páginas o búsquedas, filtrar solo productos con stock > 0
+        final products = productos
             .where((e) => (e['stock'] ?? 0) > 0)
             .map((e) => Product.fromJson(e))
             .toList();
-            
-          setState(() {
-            _currentPageProducts = products;
-            _totalProducts = (data['total'] as int?) ?? products.length;
-            _isLoading = false;
-          });
-        }
+        
+        setState(() {
+          _currentPageProducts = products;
+          _totalProducts = totalDelApi;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       setState(() {
         _error = 'Error al cargar productos';

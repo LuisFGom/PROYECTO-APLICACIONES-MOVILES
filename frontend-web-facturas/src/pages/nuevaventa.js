@@ -413,6 +413,7 @@ export class NuevaVenta {
                   title: 'Cliente no encontrado',
                   html: `<p>No se encontró un cliente con el criterio: <strong>${busqueda}</strong></p><p>¿Deseas registrar un nuevo cliente?</p>`,
                   showCancelButton: true,
+                  allowOutsideClick: false,
                   confirmButtonText: 'Sí, registrar cliente',
                   cancelButtonText: 'No, cancelar',
                   confirmButtonColor: '#4ea93b',
@@ -530,6 +531,7 @@ export class NuevaVenta {
       html: `¿Deseas eliminar <b>${detalle.productoNombre}</b> (Cantidad: <b>${detalle.cantidad}</b>)<br>Subtotal: <b>$${detalle.subtotal.toFixed(2)}</b>?`,
       icon: 'warning',
       showCancelButton: true,
+      allowOutsideClick: false,
       confirmButtonColor: '#f05454',
       cancelButtonColor: '#64748B',
       confirmButtonText: 'Sí, eliminar',
@@ -557,6 +559,7 @@ export class NuevaVenta {
         placeholder: 'Ingrese la nueva cantidad'
       },
       showCancelButton: true,
+      allowOutsideClick: false,
       confirmButtonText: 'Actualizar',
       cancelButtonText: 'Cancelar',
       confirmButtonColor: '#4ea93b',
@@ -639,6 +642,7 @@ export class NuevaVenta {
           html: '<p>No has seleccionado un cliente para esta venta.</p><p style="color: #64748B; font-size: 13px; margin-top: 8px;">¿Qué deseas hacer?</p>',
           showDenyButton: true,
           showCancelButton: true,
+          allowOutsideClick: false,
           confirmButtonText: '<i class="fas fa-plus" style="margin-right: 5px;"></i>Registrar cliente',
           denyButtonText: '<i class="fas fa-user" style="margin-right: 5px;"></i>Consumidor Final',
           cancelButtonText: 'Cancelar',
@@ -801,6 +805,7 @@ export class NuevaVenta {
                  Disponible: <b style="color:#10B981;">${disponible}</b> &nbsp;|&nbsp; Solicitado: <b style="color:#EF4444;">${solicitado}</b><br><br>
                  ¿Deseas quitar este producto del carrito para continuar?`,
           showCancelButton: true,
+          allowOutsideClick: false,
           confirmButtonText: '<i class="fas fa-trash"></i> Quitar del carrito',
           cancelButtonText: 'Cancelar',
           confirmButtonColor: '#f05454',
@@ -1272,11 +1277,13 @@ export class NuevaVenta {
         </div>
         <div style="margin-bottom: 15px;">
           <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">Precio: <span style="color:red">*</span></label>
-          <input type="number" id="nuevoProductoPrecio" placeholder="Precio de venta" min="0" step="0.01" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+          <input type="number" id="nuevoProductoPrecio" placeholder="Ej: 99999.99 (máx 5 enteros, 2 decimales)" min="0" step="0.01" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+          <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Máximo 5 dígitos enteros y 2 decimales</small>
         </div>
         <div style="margin-bottom: 15px;">
           <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">IVA (%):</label>
-          <input type="number" id="nuevoProductoIVA" placeholder="Porcentaje IVA" min="0" max="100" step="0.01" value="19" style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+          <input type="number" id="nuevoProductoIVA" placeholder="Ej: 19.00 (máx 2 enteros, 2 decimales)" min="0" max="100" step="0.01" value="19" style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+          <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Máximo 2 dígitos enteros y 2 decimales</small>
         </div>
         <div style="margin-bottom: 15px;">
           <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">Código (opcional):</label>
@@ -1304,6 +1311,47 @@ export class NuevaVenta {
         if (btnCancel) {
           btnCancel.addEventListener('click', () => {
             Swal.close()
+          })
+        }
+
+        // Filtro en tiempo real para Precio (máximo 5 enteros + 2 decimales)
+        const nuevoProductoPrecio = document.getElementById('nuevoProductoPrecio')
+        if (nuevoProductoPrecio) {
+          nuevoProductoPrecio.addEventListener('input', (e) => {
+            let valor = e.target.value
+            // Separar enteros y decimales
+            let partes = valor.split('.')
+            let enteros = partes[0].replace(/[^0-9]/g, '')
+            let decimales = partes[1] ? partes[1].replace(/[^0-9]/g, '').substring(0, 2) : ''
+            
+            // Si hay 5 dígitos enteros y se intenta agregar más, insertar punto automáticamente
+            if (enteros.length > 5) {
+              enteros = enteros.substring(0, 5)
+              e.target.value = enteros + '.' + decimales
+            } else {
+              // Reconstruir el valor
+              if (decimales) {
+                e.target.value = enteros + '.' + decimales
+              } else if (partes.length > 1) {
+                e.target.value = enteros + '.'
+              } else {
+                e.target.value = enteros
+              }
+            }
+          })
+        }
+
+        // Filtro en tiempo real para IVA (máximo 2 enteros, SIN decimales)
+        const nuevoProductoIVA = document.getElementById('nuevoProductoIVA')
+        if (nuevoProductoIVA) {
+          nuevoProductoIVA.addEventListener('input', (e) => {
+            let valor = e.target.value
+            // Permitir solo hasta 2 dígitos enteros (sin decimales)
+            let soloEnteros = valor.replace(/[^0-9]/g, '')
+            if (soloEnteros.length > 2) {
+              soloEnteros = soloEnteros.substring(0, 2)
+            }
+            e.target.value = soloEnteros
           })
         }
 
@@ -1398,6 +1446,7 @@ export class NuevaVenta {
       title: '¿Cancelar venta?',
       text: 'Tienes cambios sin guardar. Si cancelas, se perderán todos los datos ingresados.',
       showCancelButton: true,
+      allowOutsideClick: false,
       confirmButtonText: 'Sí, cancelar venta',
       cancelButtonText: 'Seguir editando',
       confirmButtonColor: '#f05454',

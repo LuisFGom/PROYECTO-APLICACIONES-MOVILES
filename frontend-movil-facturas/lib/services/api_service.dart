@@ -39,7 +39,16 @@ class ApiService {
 		);
 		if (response.statusCode == 200) {
 			final data = jsonDecode(response.body);
-			return data;
+			// Extraer correctamente la lista de productos del JSON
+			final productos = _extractListFromResponse(data);
+			// Retornar un mapa con los productos extraídos y metadatos
+			return {
+				'data': productos,
+				'productos': productos, // Fallback por compatibilidad
+				'total': (data is Map<String, dynamic>) ? (data['total'] as int?) ?? productos.length : productos.length,
+				'page': (data is Map<String, dynamic>) ? (data['page'] as int?) ?? page : page,
+				'limit': limit,
+			};
 		} else {
 			throw Exception('Error al obtener productos: ${response.statusCode}');
 		}
@@ -68,6 +77,49 @@ class ApiService {
 		if (response.statusCode != 200 && response.statusCode != 201) {
 			throw Exception('Error al guardar venta: \n${response.statusCode}\n${response.body}');
 		}
+	}
+
+	/// Obtiene todos los productos iterando por páginas (para validar stock en reorder)
+	Future<List<Map<String, dynamic>>> getAllProductos() async {
+		final all = <Map<String, dynamic>>[];
+		var page = 1;
+		const limit = 100;
+		var total = 0;
+		var hasMore = true;
+
+		while (hasMore && page <= 50) {
+			try {
+				final data = await getProductosPaginados(page: page, limit: limit);
+				final productos = (data['data'] as List<dynamic>?)
+					?? (data['productos'] as List<dynamic>?)
+					?? [];
+				
+				// Guardar el total en la primera página
+				if (page == 1) {
+					total = (data['total'] as int?) ?? 0;
+				}
+				
+				// Si no hay productos en esta página, terminar
+				if (productos.isEmpty) {
+					hasMore = false;
+					break;
+				}
+				
+				all.addAll(productos.whereType<Map<String, dynamic>>());
+				
+				// Si ya tenemos todos los productos, terminar
+				if (all.length >= total) {
+					hasMore = false;
+				}
+				
+				page++;
+			} catch (e) {
+				print('[getAllProductos] Error en página $page: $e');
+				hasMore = false;
+			}
+		}
+		
+		return all;
 	}
 
 	/// Obtiene el historial de ventas de un cliente (API paginada: { total, page, limit, data })

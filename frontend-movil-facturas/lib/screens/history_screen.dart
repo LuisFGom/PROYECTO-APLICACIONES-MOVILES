@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/user.dart';
+import '../models/cart.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import 'cart_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   final User user;
@@ -14,6 +16,7 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final ApiService _api = ApiService();
   final TextEditingController _searchCtrl = TextEditingController();
+  final Cart _cart = Cart();
   bool _isLoading = true;
   String? _error;
   List<Map<String, dynamic>> _ventas = [];
@@ -156,8 +159,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ventaId: ventaId,
           resumen: ventaResumen,
           formatFecha: _formatFecha,
-
           asDouble: _asDouble,
+          user: widget.user,
+          cart: _cart,
+          parentContext: context,
         );
       },
     );
@@ -431,6 +436,9 @@ class _FacturaDetailDialog extends StatefulWidget {
   final Map<String, dynamic> resumen;
   final String Function(String?) formatFecha;
   final double Function(dynamic) asDouble;
+  final User user;
+  final Cart cart;
+  final BuildContext parentContext;
 
   const _FacturaDetailDialog({
     required this.api,
@@ -438,6 +446,9 @@ class _FacturaDetailDialog extends StatefulWidget {
     required this.resumen,
     required this.formatFecha,
     required this.asDouble,
+    required this.user,
+    required this.cart,
+    required this.parentContext,
   });
 
   @override
@@ -498,6 +509,218 @@ class _FacturaDetailDialogState extends State<_FacturaDetailDialog> {
               value,
               style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Verifica stock de todos los productos y compra nuevamente si es posible
+  Future<void> _comprarNuevamente() async {
+    if (_lineas.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+        const SnackBar(content: Text('La factura no tiene productos.')),
+      );
+      return;
+    }
+
+    // Mostrar indicador de carga
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      // Obtener TODOS los productos con paginación correcta (datos frescos)
+      final productosCompletos = await widget.api.getAllProductos();
+      
+      print('[REORDER] Total de productos obtenidos: ${productosCompletos.length}');
+      
+      final productosMap = <int, Map<String, dynamic>>{};
+      for (var p in productosCompletos) {
+        final id = (p['id'] as int?) ?? 0;
+        final stock = (p['stock'] as int?) ?? 0;
+        if (id > 0) {
+          productosMap[id] = p;
+          print('[REORDER] Producto ID: $id, Stock: $stock');
+        }
+      }
+
+      final productosConProblema = <Map<String, dynamic>>[];
+      
+      for (final linea in _lineas) {
+        final productoId = linea['productoId'];
+        final cantidadOriginal = linea['cantidad'] ?? 0;
+        
+        if (productoId == null) continue;
+        
+        print('[REORDER] Buscando producto $productoId (necesita $cantidadOriginal)');
+        
+        final producto = productosMap[productoId];
+        if (producto == null) {
+          print('[REORDER] Producto $productoId NO ENCONTRADO en la lista');
+          productosConProblema.add({
+            'nombre': linea['productoNombre'] ?? 'Producto desconocido',
+            'cantidad_requerida': cantidadOriginal,
+            'stock_disponible': 0,
+            'cuanto_falta': cantidadOriginal,
+          });
+          continue;
+        }
+        
+        final stockActual = (producto['stock'] ?? 0) as int;
+        print('[REORDER] Producto $productoId encontrado con stock: $stockActual');
+        
+        if (stockActual < cantidadOriginal) {
+          final faltante = cantidadOriginal - stockActual;
+          productosConProblema.add({
+            'nombre': linea['productoNombre'] ?? 'Producto',
+            'cantidad_requerida': cantidadOriginal,
+            'stock_disponible': stockActual,
+            'cuanto_falta': faltante,
+          });
+        }
+      }
+
+      if (!mounted) return;
+      Navigator.of(context).pop(); // Cerrar loading
+
+      if (productosConProblema.isNotEmpty) {
+        _mostrarDialogoProductosSinStock(productosConProblema);
+        return;
+      }
+
+      // Si todo tiene stock, agregar al carrito
+      for (final linea in _lineas) {
+        final productoId = linea['productoId'];
+        final cantidadOriginal = linea['cantidad'] ?? 0;
+        
+        if (productoId == null) continue;
+        
+        final producto = productosMap[productoId];
+        if (producto == null) continue;
+        
+        final cartItem = CartItem(
+          productoId: productoId,
+          nombre: linea['productoNombre'] ?? 'Producto',
+          descripcion: producto['descripcion'] ?? '',
+          precioUnitario: widget.asDouble(linea['precioUnitario']),
+          iva: widget.asDouble(producto['porcentajeIVA']) / 100,
+          stockDisponible: (producto['stock'] ?? 0) as int,
+          imagenUrl: producto['imagenUrl'] as String?,
+          cantidad: cantidadOriginal,
+        );
+        
+        widget.cart.addProduct(cartItem);
+      }
+
+      if (!mounted) return;
+      
+      // Cerrar el dialog de factura
+      Navigator.of(context).pop();
+      
+      // Mostrar confirmación
+      ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+        const SnackBar(content: Text('Productos agregados al carrito')),
+      );
+      
+      // Navegar al carrito
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (!widget.parentContext.mounted) return;
+        Navigator.of(widget.parentContext).push(
+          MaterialPageRoute(builder: (_) => CartScreen(cart: widget.cart)),
+        );
+      });
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context).pop(); // Cerrar loading
+      
+      ScaffoldMessenger.of(widget.parentContext).showSnackBar(
+        SnackBar(content: Text('Error: $e')),
+      );
+    }
+  }
+
+  void _mostrarDialogoProductosSinStock(List<Map<String, dynamic>> productos) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Productos sin stock disponible'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Los siguientes productos no tienen stock suficiente para comprar nuevamente:',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 12),
+              ...productos.map((p) {
+                final cuantoFalta = (p['cuanto_falta'] ?? 0) as int;
+                final stockDisponible = (p['stock_disponible'] ?? 0) as int;
+                final cantidadRequerida = (p['cantidad_requerida'] ?? 0) as int;
+                
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      borderRadius: BorderRadius.circular(6),
+                      color: Colors.red.withOpacity(0.05),
+                    ),
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p['nombre'] ?? 'Producto',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Necesita: $cantidadRequerida unid.',
+                              style: const TextStyle(fontSize: 11, color: Colors.black87),
+                            ),
+                            Text(
+                              'Disponible: $stockDisponible unid.',
+                              style: const TextStyle(fontSize: 11, color: Colors.black87),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.red.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          child: Text(
+                            '⚠️ Falta: $cuantoFalta unidad${cuantoFalta == 1 ? '' : 'es'}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Entendido'),
           ),
         ],
       ),
@@ -704,17 +927,34 @@ class _FacturaDetailDialogState extends State<_FacturaDetailDialog> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryDark,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      onPressed: _comprarNuevamente,
+                      icon: const Icon(Icons.shopping_cart),
+                      label: const Text('Comprar nuevamente'),
+                    ),
                   ),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cerrar'),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryDark,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cerrar'),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

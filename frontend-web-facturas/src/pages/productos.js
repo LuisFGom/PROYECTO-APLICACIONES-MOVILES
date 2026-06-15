@@ -5,6 +5,7 @@ import { GlobalModal } from '../components/GlobalModal.js'
 import Swal from 'sweetalert2'
 import { uploadToCloudinary } from '../services/cloudinaryService.js'
 import { padTableBodyHtml } from '../utils/tableUi.js'
+import { FormChangeDetection } from '../utils/formChangeDetection.js'
 
 const ITEMS_PER_PAGE = 10
 
@@ -343,30 +344,31 @@ export class Productos {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
           <div>
             <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">Precio Compra: <span style="color:red">*</span></label>
-            <input type="number" id="productoPrecioCosto" placeholder="Ej: 10.99 (máx 2 decimales)" step="0.01" min="0.01" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
-            <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Decimal positivo, máximo 2 decimales</small>
+            <input type="number" id="productoPrecioCosto" placeholder="Ej: 99999.99 (máx 5 enteros, 2 decimales)" step="0.01" min="0.01" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+            <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Máximo 5 dígitos enteros y 2 decimales</small>
           </div>
           <div>
             <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">Precio Venta: <span style="color:red">*</span></label>
-            <input type="number" id="productoPrecio" placeholder="Ej: 19.99 (máx 2 decimales)" step="0.01" min="0.01" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
-            <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Decimal positivo, máximo 2 decimales</small>
+            <input type="number" id="productoPrecio" placeholder="Ej: 99999.99 (máx 5 enteros, 2 decimales)" step="0.01" min="0.01" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+            <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Máximo 5 dígitos enteros y 2 decimales</small>
           </div>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
           <div>
             <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">Stock Inicial: <span style="color:red">*</span></label>
-            <input type="number" id="productoStock" placeholder="Ej: 50 (solo números enteros)" min="0" step="1" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
-            <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Número entero positivo</small>
+            <input type="number" id="productoStock" placeholder="Ej: 999999 (máx 6 dígitos)" min="0" step="1" required style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+            <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Máximo 6 dígitos enteros</small>
           </div>
           <div>
             <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">Stock Mínimo:</label>
             <input type="number" id="productoStockMinimo" placeholder="0" min="0" value="0" style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
-            <small style="color: #64748B; display: block; margin-top: 3px;">Debe ser <= al Stock Inicial</small>
+            <small style="color: #64748B; display: block; margin-top: 3px;">Máximo 6 dígitos, debe ser <= al Stock Inicial</small>
           </div>
         </div>
         <div style="margin-bottom: 15px;">
           <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #0F172A;">IVA (%):</label>
-          <input type="number" id="productoIVA" placeholder="0" step="0.01" min="0" max="100" value="0" style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+          <input type="number" id="productoIVA" placeholder="Ej: 19.00 (máx 2 enteros, 2 decimales)" step="0.01" min="0" max="100" value="0" style="width: 100%; padding: 10px; border: 1px solid #E2E8F0; border-radius: 6px; box-sizing: border-box;"/>
+          <small style="color: #64748B; font-size: 12px; display: block; margin-top: 3px;">Máximo 2 dígitos enteros y 2 decimales</small>
         </div>
         <div style="margin-bottom: 15px;">
           <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #0F172A;">Imagen del producto (opcional):</label>
@@ -424,51 +426,101 @@ export class Productos {
       const form = document.getElementById('productoForm')
       const btnCancel = document.querySelector('.btn-cancel-producto-modal')
       
-      // Campos para actualización de cálculos
+      // Guardar estado inicial del formulario para detección de cambios
+      const initialFormState = FormChangeDetection.getInitialFormState(form)
       const productoPrecioCosto = document.getElementById('productoPrecioCosto')
       const productoPrecio = document.getElementById('productoPrecio')
       const productoIVA = document.getElementById('productoIVA')
       const productoStock = document.getElementById('productoStock')
       const productoStockMinimo = document.getElementById('productoStockMinimo')
       
-      // Filtro en tiempo real para Stock (solo números enteros)
+      // Filtro en tiempo real para Stock (máximo 6 dígitos enteros)
       if (productoStock) {
         productoStock.addEventListener('input', (e) => {
           // Remover cualquier cosa que no sea dígito
           let valor = e.target.value.replace(/[^0-9]/g, '')
-          // Si contiene punto o coma, remover
+          // Limitar a máximo 6 dígitos
+          if (valor.length > 6) {
+            valor = valor.substring(0, 6)
+          }
           e.target.value = valor
         })
       }
 
-      // Filtro en tiempo real para Stock Mínimo (solo números enteros)
+      // Filtro en tiempo real para Stock Mínimo (máximo 6 dígitos enteros)
       if (productoStockMinimo) {
         productoStockMinimo.addEventListener('input', (e) => {
           let valor = e.target.value.replace(/[^0-9]/g, '')
+          // Limitar a máximo 6 dígitos
+          if (valor.length > 6) {
+            valor = valor.substring(0, 6)
+          }
           e.target.value = valor
         })
       }
 
-      // Filtro en tiempo real para Precio Costo (máximo 2 decimales)
+      // Filtro en tiempo real para Precio Costo (máximo 5 enteros + 2 decimales)
       if (productoPrecioCosto) {
         productoPrecioCosto.addEventListener('input', (e) => {
           let valor = e.target.value
-          // Permitir un punto y hasta 2 dígitos después del punto
-          if (valor && !/^[0-9]*\.?[0-9]{0,2}$/.test(valor)) {
-            // Si no cumple el patrón, restaurar último valor válido
-            e.target.value = valor.substring(0, valor.length - 1)
+          // Separar enteros y decimales
+          let partes = valor.split('.')
+          let enteros = partes[0].replace(/[^0-9]/g, '')
+          let decimales = partes[1] ? partes[1].replace(/[^0-9]/g, '').substring(0, 2) : ''
+          
+          // Si hay 5 dígitos enteros y se intenta agregar más, insertar punto automáticamente
+          if (enteros.length > 5) {
+            enteros = enteros.substring(0, 5)
+            e.target.value = enteros + '.' + decimales
+          } else {
+            // Reconstruir el valor
+            if (decimales) {
+              e.target.value = enteros + '.' + decimales
+            } else if (partes.length > 1) {
+              e.target.value = enteros + '.'
+            } else {
+              e.target.value = enteros
+            }
           }
         })
       }
 
-      // Filtro en tiempo real para Precio Venta (máximo 2 decimales)
+      // Filtro en tiempo real para Precio Venta (máximo 5 enteros + 2 decimales)
       if (productoPrecio) {
         productoPrecio.addEventListener('input', (e) => {
           let valor = e.target.value
-          // Permitir un punto y hasta 2 dígitos después del punto
-          if (valor && !/^[0-9]*\.?[0-9]{0,2}$/.test(valor)) {
-            e.target.value = valor.substring(0, valor.length - 1)
+          // Separar enteros y decimales
+          let partes = valor.split('.')
+          let enteros = partes[0].replace(/[^0-9]/g, '')
+          let decimales = partes[1] ? partes[1].replace(/[^0-9]/g, '').substring(0, 2) : ''
+          
+          // Si hay 5 dígitos enteros y se intenta agregar más, insertar punto automáticamente
+          if (enteros.length > 5) {
+            enteros = enteros.substring(0, 5)
+            e.target.value = enteros + '.' + decimales
+          } else {
+            // Reconstruir el valor
+            if (decimales) {
+              e.target.value = enteros + '.' + decimales
+            } else if (partes.length > 1) {
+              e.target.value = enteros + '.'
+            } else {
+              e.target.value = enteros
+            }
           }
+        })
+      }
+
+      // Filtro en tiempo real para IVA (máximo 2 enteros, SIN decimales)
+      if (productoIVA) {
+        productoIVA.addEventListener('input', (e) => {
+          let valor = e.target.value
+          // Permitir solo hasta 2 dígitos enteros (sin decimales)
+          let soloEnteros = valor.replace(/[^0-9]/g, '')
+          if (soloEnteros.length > 2) {
+            soloEnteros = soloEnteros.substring(0, 2)
+          }
+          e.target.value = soloEnteros
         })
       }
       
@@ -480,11 +532,25 @@ export class Productos {
       }
       
       if (btnCancel) {
-        btnCancel.addEventListener('click', () => {
-          console.log('[PRODUCTOS] Click en Cancelar')
-          modal.close()
+        btnCancel.addEventListener('click', async (e) => {
+          e.preventDefault()
+          const hasChanged = FormChangeDetection.hasFormChanged(form, initialFormState)
+          if (hasChanged) {
+            const confirmed = await FormChangeDetection.showConfirmationModal()
+            if (confirmed) {
+              modal.close()
+            }
+          } else {
+            modal.close()
+          }
         })
       }
+      
+      // Configurar detección de cambios con setupFormChangeDetection
+      // Esto automáticamente configura el botón X y de cancelar
+      FormChangeDetection.setupFormChangeDetection(form, () => {
+        modal.close()
+      })
       
       // Actualizar cálculos cuando cambien los precios o IVA
       const actualizarCalculos = () => {
@@ -608,6 +674,7 @@ export class Productos {
         title: '⚠️ Advertencia de Precio',
         html: `<p>El precio de compra ($${precioCosto.toFixed(2)}) es mayor que el precio de venta ($${precioVenta.toFixed(2)})</p><p>¿Estás seguro de continuar?</p>`,
         showCancelButton: true,
+        allowOutsideClick: false,
         confirmButtonText: 'Sí, continuar',
         cancelButtonText: 'Cancelar',
         confirmButtonColor: '#F59E0B',
@@ -629,6 +696,7 @@ export class Productos {
         title: '🎁 Oferta Especial',
         html: `<p>El precio de venta es <strong>$${precioVenta.toFixed(2)}</strong> (negativo)</p><p>¿Deseas dejar este precio? (Para rebajas o productos gratis)</p>`,
         showCancelButton: true,
+        allowOutsideClick: false,
         confirmButtonText: 'Sí, guardar con este precio',
         cancelButtonText: 'Cancelar',
         confirmButtonColor: '#10B981',
@@ -776,6 +844,9 @@ export class Productos {
       const form = document.getElementById('productoForm')
       const btnCancel = document.querySelector('.btn-cancel-producto-modal')
       
+      // Guardar estado inicial del formulario para detección de cambios
+      const initialFormState = FormChangeDetection.getInitialFormState(form)
+      
       // Campos para actualización de cálculos
       const productoPrecioCosto = document.getElementById('productoPrecioCosto')
       const productoPrecio = document.getElementById('productoPrecio')
@@ -789,9 +860,99 @@ export class Productos {
       }
       
       if (btnCancel) {
-        btnCancel.addEventListener('click', () => {
-          console.log('[PRODUCTOS] Click en Cancelar')
-          modal.close()
+        btnCancel.addEventListener('click', async (e) => {
+          e.preventDefault()
+          const hasChanged = FormChangeDetection.hasFormChanged(form, initialFormState)
+          if (hasChanged) {
+            const confirmed = await FormChangeDetection.showConfirmationModal()
+            if (confirmed) {
+              modal.close()
+            }
+          } else {
+            modal.close()
+          }
+        })
+      }
+      
+      // Configurar detección de cambios para el botón X
+      const closeBtn = document.getElementById('globalModalClose')
+      if (closeBtn) {
+        closeBtn.addEventListener('click', async (e) => {
+          e.preventDefault()
+          const hasChanged = FormChangeDetection.hasFormChanged(form, initialFormState)
+          if (hasChanged) {
+            const confirmed = await FormChangeDetection.showConfirmationModal()
+            if (confirmed) {
+              modal.close()
+            }
+          } else {
+            modal.close()
+          }
+        }, true) // capture phase
+      }
+
+      // Filtro en tiempo real para Precio Costo (máximo 5 enteros + 2 decimales)
+      if (productoPrecioCosto) {
+        productoPrecioCosto.addEventListener('input', (e) => {
+          let valor = e.target.value
+          // Separar enteros y decimales
+          let partes = valor.split('.')
+          let enteros = partes[0].replace(/[^0-9]/g, '')
+          let decimales = partes[1] ? partes[1].replace(/[^0-9]/g, '').substring(0, 2) : ''
+          
+          // Si hay 5 dígitos enteros y se intenta agregar más, insertar punto automáticamente
+          if (enteros.length > 5) {
+            enteros = enteros.substring(0, 5)
+            e.target.value = enteros + '.' + decimales
+          } else {
+            // Reconstruir el valor
+            if (decimales) {
+              e.target.value = enteros + '.' + decimales
+            } else if (partes.length > 1) {
+              e.target.value = enteros + '.'
+            } else {
+              e.target.value = enteros
+            }
+          }
+        })
+      }
+
+      // Filtro en tiempo real para Precio Venta (máximo 5 enteros + 2 decimales)
+      if (productoPrecio) {
+        productoPrecio.addEventListener('input', (e) => {
+          let valor = e.target.value
+          // Separar enteros y decimales
+          let partes = valor.split('.')
+          let enteros = partes[0].replace(/[^0-9]/g, '')
+          let decimales = partes[1] ? partes[1].replace(/[^0-9]/g, '').substring(0, 2) : ''
+          
+          // Si hay 5 dígitos enteros y se intenta agregar más, insertar punto automáticamente
+          if (enteros.length > 5) {
+            enteros = enteros.substring(0, 5)
+            e.target.value = enteros + '.' + decimales
+          } else {
+            // Reconstruir el valor
+            if (decimales) {
+              e.target.value = enteros + '.' + decimales
+            } else if (partes.length > 1) {
+              e.target.value = enteros + '.'
+            } else {
+              e.target.value = enteros
+            }
+          }
+        })
+      }
+
+      // Filtro en tiempo real para IVA (máximo 2 enteros, SIN decimales)
+      if (productoIVA) {
+        productoIVA.addEventListener('input', (e) => {
+          let valor = e.target.value
+          // Permitir solo hasta 2 dígitos enteros (sin decimales)
+          let soloEnteros = valor.replace(/[^0-9]/g, '')
+          if (soloEnteros.length > 2) {
+            soloEnteros = soloEnteros.substring(0, 2)
+          }
+          e.target.value = soloEnteros
         })
       }
       
@@ -872,6 +1033,7 @@ export class Productos {
       title: '¿Eliminar producto?',
       text: 'Esta acción no se puede deshacer.',
       showCancelButton: true,
+      allowOutsideClick: false,
       confirmButtonText: 'Sí, eliminar',
       cancelButtonText: 'Cancelar',
       confirmButtonColor: '#f05454',

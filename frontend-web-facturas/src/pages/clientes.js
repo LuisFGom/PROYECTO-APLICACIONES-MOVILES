@@ -5,6 +5,7 @@ import { showErrorAlert, showSuccessAlert } from '../utils/errorHandler.js'
 import { validarCedula, obtenerErrorCedula } from '../utils/cedulaValidator.js'
 import { padTableBodyHtml } from '../utils/tableUi.js'
 import Swal from 'sweetalert2'
+import { FormChangeDetection } from '../utils/formChangeDetection.js'
 
 const ITEMS_PER_PAGE = 10
 
@@ -384,6 +385,9 @@ export class Clientes {
       const btnCancel = document.querySelector('.btn-cancel-modal')
       const docInput = document.getElementById('clienteDocumento')
       
+      // Guardar estado inicial del formulario para detección de cambios
+      const initialFormState = FormChangeDetection.getInitialFormState(form)
+      
       // Validar que documento sea solo números
       if (docInput && !this.editingId) {
         docInput.addEventListener('input', (e) => {
@@ -462,11 +466,25 @@ export class Clientes {
       }
       
       if (btnCancel) {
-        btnCancel.addEventListener('click', () => {
-          console.log('[CLIENTES] Click en Cancelar')
-          modal.close()
+        btnCancel.addEventListener('click', async (e) => {
+          e.preventDefault()
+          const hasChanged = FormChangeDetection.hasFormChanged(form, initialFormState)
+          if (hasChanged) {
+            const confirmed = await FormChangeDetection.showConfirmationModal()
+            if (confirmed) {
+              modal.close()
+            }
+          } else {
+            modal.close()
+          }
         })
       }
+      
+      // Configurar detección de cambios con setupFormChangeDetection
+      // Esto automáticamente configura el botón X y de cancelar
+      FormChangeDetection.setupFormChangeDetection(form, () => {
+        modal.close()
+      })
     }, 0)
     
     this.editingId = null
@@ -601,6 +619,9 @@ export class Clientes {
       const form = document.getElementById('clienteForm')
       const btnCancel = document.querySelector('.btn-cancel-modal')
       
+      // Guardar estado inicial del formulario para detección de cambios
+      const initialFormState = FormChangeDetection.getInitialFormState(form)
+      
       // Validar que email no tenga espacios
       const emailInput = document.getElementById('clienteEmail')
       if (emailInput) {
@@ -654,11 +675,25 @@ export class Clientes {
       }
       
       if (btnCancel) {
-        btnCancel.addEventListener('click', () => {
-          console.log('[CLIENTES] Click en Cancelar')
-          modal.close()
+        btnCancel.addEventListener('click', async (e) => {
+          e.preventDefault()
+          const hasChanged = FormChangeDetection.hasFormChanged(form, initialFormState)
+          if (hasChanged) {
+            const confirmed = await FormChangeDetection.showConfirmationModal()
+            if (confirmed) {
+              modal.close()
+            }
+          } else {
+            modal.close()
+          }
         })
       }
+      
+      // Configurar detección de cambios con setupFormChangeDetection
+      // Esto automáticamente configura el botón X y de cancelar
+      FormChangeDetection.setupFormChangeDetection(form, () => {
+        modal.close()
+      })
     }, 0)
     
     this.editingId = id
@@ -671,6 +706,7 @@ export class Clientes {
       title: '¿Eliminar cliente?',
       text: 'Esta acción no se puede deshacer.',
       showCancelButton: true,
+      allowOutsideClick: false,
       confirmButtonText: 'Sí, eliminar',
       cancelButtonText: 'Cancelar',
       confirmButtonColor: '#f05454',
